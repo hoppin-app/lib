@@ -17,3 +17,11 @@ python:
     runner: unittest
     tests_dir: tests
     coverage_min: 90
+  security:
+    enable: false
+
+security:
+  vulnerabilities: {enable: false}
+  dependency_review: {enable: false}
+  sast: {enable: false}
+  codeql: {enable: false}

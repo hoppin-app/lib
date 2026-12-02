@@ -14,6 +14,12 @@ The pipeline reads `pipeline.yml`, merges it over `configs/defaults.yml`, checks
 against `configs/pipeline.schema.json`, and runs only the stacks you enabled
 (Python, Node, iOS, security). A typo in `pipeline.yml` fails the run with a clear
 message. The last job, `gate`, passes only if everything that ran passed.
+By default, secret scanning is the only security check; dependency audits,
+dependency review, Semgrep, Bandit and CodeQL are available as opt-in checks.
+This means known vulnerabilities do not block merges unless those checks are enabled.
+Existing repositories explicitly disable the extra checks in their configs so
+they also work with the currently published `v1` defaults. Remove an explicit
+override when opting a repository back into a check.
 
 ## When it runs
 
@@ -74,11 +80,15 @@ feature_branches:
 ## One-time setup
 
 1. Keep `lib` public. A public repo can only call workflows from a public repo.
-2. Tag lib `v1` so repos can use `@v1`:
+2. If enabling dependency review, enable the dependency graph in the repository's
+   security settings. A `Forbidden` error can indicate that the graph is not
+   enabled. Private repositories also need GitHub Code Security or GitHub
+   Advanced Security for dependency review.
+3. Tag lib `v1` so repos can use `@v1`:
    ```bash
    git tag v1 && git push origin v1
    ```
-3. To ship a fix to every repo, test it on a branch, then move the tag:
+4. To ship a fix to every repo, test it on a branch, then move the tag:
    `git tag -f v1 && git push -f origin v1`. For a breaking change, create `v2` and
    move repos one at a time.
 
@@ -88,7 +98,7 @@ A new check should start green, then get stricter over time.
 
 - Lint: put today's failing rule codes in `python.lint.extend_ignore` and remove them one by one (see `server/.github/pipeline.yml`).
 - Coverage: set `coverage_min` just under today's number and only raise it.
-- Security findings you have not reviewed: set `security.sast.fail_on_findings: false` until they are fixed.
+- Optional security checks can be enabled individually after their findings have been reviewed.
 
 ## Options
 
@@ -114,8 +124,9 @@ with the defaults; lists and single values replace them. The full defaults are i
 | `test.runner` | `unittest` | or `pytest` |
 | `test.tests_dir` | `tests` | Where the tests are |
 | `test.coverage_min` | 0 | Fail below this percent |
-| `security.bandit.enable` | true | bandit (`severity`: low, medium, high) |
-| `security.audit.enable` | true | pip-audit on the requirements files |
+| `security.enable` | false | Enable the Python security job |
+| `security.bandit.enable` | true | bandit when the Python security job is enabled (`severity`: low, medium, high) |
+| `security.audit.enable` | true | pip-audit when the Python security job is enabled |
 
 The tests can find lib's shared fixtures at `$HOPPIN_LIB_DIR`.
 
@@ -131,7 +142,7 @@ The tests can find lib's shared fixtures at `$HOPPIN_LIB_DIR`.
 | `typecheck.enable`, `typecheck.command` | true, `npx tsc --noEmit` | Type check |
 | `test.enable`, `test.script` | false, `test` | `npm run test` |
 | `build.enable`, `build.script` | true, `build` | `npm run build` |
-| `audit.enable`, `audit.level`, `audit.omit_dev` | true, `high`, true | `npm audit` |
+| `audit.enable`, `audit.level`, `audit.omit_dev` | false, `high`, true | `npm audit` |
 
 Node needs a `package-lock.json` because it installs with `npm ci`.
 
@@ -161,11 +172,11 @@ Works for any language.
 | Key | Default | Meaning |
 |---|---|---|
 | `secrets.enable` | true | gitleaks over the full git history |
-| `vulnerabilities.enable` | true | osv-scanner on lockfiles |
-| `sast.enable` | true | Semgrep |
+| `vulnerabilities.enable` | false | osv-scanner on supported dependency files; succeeds when none are found |
+| `sast.enable` | false | Semgrep |
 | `sast.rulesets` | `[p/default]` | Semgrep rule packs |
 | `sast.fail_on_findings` | true | false means report only |
-| `dependency_review.enable` | true | Pull requests only |
+| `dependency_review.enable` | false | Pull requests only; requires dependency graph |
 | `codeql.enable` | false | Needs `codeql.languages`, for example `[python]` |
 | `codeql.runner` | `ubuntu-latest` | Use a macOS runner for Swift |
 | `codeql.build_mode` | `none` | `none`, `autobuild` or `manual`. Swift cannot use `none` |

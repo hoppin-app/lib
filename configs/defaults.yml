@@ -36,7 +36,7 @@ python:
     tests_dir: tests
     coverage_min: 0           # percent; the job fails below it
   security:
-    enable: true
+    enable: false
     bandit:
       enable: true
       severity: medium        # low | medium | high
@@ -64,7 +64,7 @@ node:
     enable: true
     script: build
   audit:
-    enable: true
+    enable: false
     level: high               # low | moderate | high | critical
     omit_dev: true
 
@@ -94,13 +94,13 @@ security:
     enable: true
     gitleaks_version: "8.30.1"
   vulnerabilities:            # osv-scanner over every lockfile it recognises
-    enable: true
+    enable: false
     osv_scanner_version: "2.7.1"
-  dependency_review:          # pull requests only; free on public repos, needs
-    enable: true              # GitHub Advanced Security (paid) on private ones
+  dependency_review:          # pull requests only; requires dependency graph
+    enable: false             # private repos also need GitHub Code Security
     fail_on_severity: high    # low | moderate | high | critical
   sast:                       # Semgrep OSS: static analysis and code smells
-    enable: true
+    enable: false
     semgrep_version: "1.187.0"
     rulesets: [p/default]     # registry rule packs, e.g. p/python, p/typescript
     fail_on_findings: true

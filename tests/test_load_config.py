@@ -51,6 +51,25 @@ class MergeTests(unittest.TestCase):
         load_text("version: 1\npython:\n  enable: true\n")
         self.assertEqual(before, load_config.read_yaml(load_config.DEFAULTS))
 
+    def test_security_defaults_and_opt_in(self):
+        cfg = load_text("version: 1\n")
+        self.assertTrue(cfg["security"]["secrets"]["enable"])
+        for check in ("vulnerabilities", "dependency_review", "sast", "codeql"):
+            self.assertFalse(cfg["security"][check]["enable"], check)
+        self.assertFalse(cfg["python"]["security"]["enable"])
+        self.assertFalse(cfg["node"]["audit"]["enable"])
+
+        cfg = load_text(
+            "version: 1\npython:\n  security: {enable: true}\n"
+            "node:\n  audit: {enable: true}\nsecurity:\n"
+            "  vulnerabilities: {enable: true}\n  dependency_review: {enable: true}\n"
+            "  sast: {enable: true}\n  codeql: {enable: true, languages: [python]}\n"
+        )
+        self.assertTrue(cfg["python"]["security"]["enable"])
+        self.assertTrue(cfg["node"]["audit"]["enable"])
+        for check in ("vulnerabilities", "dependency_review", "sast", "codeql"):
+            self.assertTrue(cfg["security"][check]["enable"], check)
+
 
 class ValidationTests(unittest.TestCase):
     def test_typo_in_key_is_rejected(self):
